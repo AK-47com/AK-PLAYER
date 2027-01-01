@@ -2,11 +2,10 @@
 - can use the internet and plain http:// IPTV streams
 - installs on Fire TV / Google TV (no touchscreen needed)
 - shows up on the TV home screen (LEANBACK launcher + banner)
+- is not copied into Android cloud backups (it holds a login)
 Safe to run more than once.
 """
-import os
 import re
-import shutil
 import sys
 
 PATH = "android/app/src/main/AndroidManifest.xml"
@@ -25,6 +24,8 @@ for line in features:
 
 if "usesCleartextTraffic" not in xml:
     xml = xml.replace("<application", '<application\n        android:usesCleartextTraffic="true"', 1)
+if "android:allowBackup" not in xml:
+    xml = xml.replace("<application", '<application\n        android:allowBackup="false"', 1)
 if "android:banner" not in xml:
     xml = xml.replace("<application", '<application\n        android:banner="@mipmap/ic_launcher"', 1)
 
@@ -44,12 +45,3 @@ with open(PATH, "w", encoding="utf-8") as f:
     f.write(xml)
 
 print("Android manifest patched for AK Player")
-
-# Use AK Player's fixed signing key, so every new APK installs over the old one.
-here = os.path.dirname(os.path.abspath(__file__))
-key = os.path.join(here, "debug.keystore")
-if os.path.exists(key):
-    dest_dir = os.path.join(os.path.expanduser("~"), ".android")
-    os.makedirs(dest_dir, exist_ok=True)
-    shutil.copyfile(key, os.path.join(dest_dir, "debug.keystore"))
-    print("Using AK Player's fixed signing key")
